@@ -114,4 +114,33 @@ class CloudronOidcControllerTest extends TestCase
         parse_str((string) parse_url($location, PHP_URL_QUERY), $query);
         $this->assertSame('openid email profile groups', $query['scope'] ?? null);
     }
+
+    public function test_oidc_redirect_uri_comes_from_app_url(): void
+    {
+        config([
+            'app.url' => 'https://www.apesnews.org.uk',
+            'services.cloudron_oidc.discovery_url' => 'https://sso.test/.well-known/openid-configuration',
+            'services.cloudron_oidc.issuer' => 'https://sso.test',
+            'services.cloudron_oidc.client_id' => 'newsroom-client',
+            'services.cloudron_oidc.client_secret' => 'client-secret',
+        ]);
+
+        Http::fake([
+            'https://sso.test/.well-known/openid-configuration' => Http::response([
+                'issuer' => 'https://sso.test',
+                'authorization_endpoint' => 'https://sso.test/auth',
+                'token_endpoint' => 'https://sso.test/token',
+                'userinfo_endpoint' => 'https://sso.test/me',
+                'jwks_uri' => 'https://sso.test/jwks',
+            ]),
+        ]);
+
+        $response = $this->get('https://www.apesnews.org.uk/auth/cloudron/redirect');
+
+        $response->assertRedirect();
+        $location = $response->headers->get('Location');
+        $this->assertIsString($location);
+        parse_str((string) parse_url($location, PHP_URL_QUERY), $query);
+        $this->assertSame('https://www.apesnews.org.uk/auth/cloudron/callback', $query['redirect_uri'] ?? null);
+    }
 }

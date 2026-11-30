@@ -210,7 +210,9 @@ class CloudronOidcProvider
         return $this->provider = new GenericProvider([
             'clientId' => config('services.cloudron_oidc.client_id'),
             'clientSecret' => config('services.cloudron_oidc.client_secret'),
-            'redirectUri' => route('cloudron.callback'),
+            // Always build from APP_URL so an apex-host request cannot mint
+            // a callback that Cloudron has not registered (#840).
+            'redirectUri' => rtrim((string) config('app.url'), '/').'/auth/cloudron/callback',
             'urlAuthorize' => $discovery['authorization_endpoint'],
             'urlAccessToken' => $discovery['token_endpoint'],
             'urlResourceOwnerDetails' => $discovery['userinfo_endpoint'],
