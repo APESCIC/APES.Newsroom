@@ -1,0 +1,24 @@
+{
+  "version": "v1.34.0",
+  "summary": "Staff and admins sign in with Cloudron OpenID only; roles come from the groups claim and LDAP is gone.",
+  "detailed_changes": [
+    "Staff and admin roles are read from the Cloudron OpenID Connect groups claim (newsroom.staff and newsroom.admin) at sign-in.",
+    "Staff and admin sessions end 24 hours after the last successful groups check so access is refreshed without a directory lookup.",
+    "The LDAP package and configuration are removed; the app no longer reads CLOUDRON_LDAP_* values.",
+    "Requests to apesnews.org.uk permanently redirect to www.apesnews.org.uk so the OpenID callback always matches.",
+    "Local development uses only the QA sign-in and role switcher; Cloudron sign-in routes return 404 when APP_ENV is local.",
+    "Deploy preflight fails early if the Cloudron discovery document does not offer the groups scope."
+  ],
+  "change_types": ["changed", "removed", "security"],
+  "topic_tags": ["compliance", "internal-only"],
+  "theme": "Cloudron OpenID only",
+  "affected_areas": [
+    "Website: APES Newsroom",
+    "Staff sign-in",
+    "Admin users",
+    "Deploy preflight"
+  ],
+  "previous_version": "v1.33.2",
+  "pr": 845,
+  "slug": "release-v1-34-0"
+}
