@@ -3,12 +3,10 @@
 namespace Tests\Feature\Auth;
 
 use App\Models\User;
-use App\Services\Auth\LdapGroupLookup;
 use App\Services\Auth\UserSessionRevoker;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
-use Mockery;
 use Tests\TestCase;
 
 class SessionRevocationTest extends TestCase
@@ -28,16 +26,17 @@ class SessionRevocationTest extends TestCase
         $this->assertGuest();
     }
 
-    public function test_a_staff_session_created_before_a_role_change_is_rejected_afterwards(): void
+    public function test_a_staff_session_is_rejected_after_stale_directory_reconciliation(): void
     {
-        $staff = User::factory()->staff()->create(['email' => 'staffer@example.com']);
+        $staff = User::factory()->staff()->create([
+            'email' => 'staffer@example.com',
+            'directory_checked_at' => now(),
+        ]);
 
         Auth::login($staff);
         $this->nextRequest()->get('/account')->assertOk();
 
-        $lookup = Mockery::mock(LdapGroupLookup::class);
-        $lookup->shouldReceive('groupsForEmail')->with('staffer@example.com')->andReturn(['newsroom-admins']);
-        $this->app->instance(LdapGroupLookup::class, $lookup);
+        $staff->forceFill(['directory_checked_at' => now()->subHours(25)])->save();
         $this->artisan('staff:reconcile-roles')->assertSuccessful();
 
         $this->nextRequest()->get('/account')->assertRedirect(route('login'));

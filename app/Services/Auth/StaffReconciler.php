@@ -73,6 +73,7 @@ class StaffReconciler
             'auth_provider' => 'cloudron_oidc',
             'role' => $role,
             'ldap_group_snapshot' => $groups,
+            'directory_checked_at' => now(),
         ])->save();
 
         // OIDC email is treated as verified — link any mailing-only contact (#506).
@@ -82,10 +83,14 @@ class StaffReconciler
             // Conflict (contact owned by another account) must not block staff login.
         }
 
-        $promoted = $previousRole !== null && $role->rank() > $previousRole->rank();
+        $roleChanged = $previousRole !== null && $previousRole !== $role;
 
-        if ($linked || $promoted) {
+        if ($linked || $roleChanged) {
             $this->sessions->revoke($user);
+        }
+
+        if ($previousRole !== null && $previousRole->atLeast(Role::Staff) && ! $role->atLeast(Role::Staff)) {
+            $user->apiTokens()->delete();
         }
 
         if ($linked) {

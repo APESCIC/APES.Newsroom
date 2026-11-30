@@ -27,4 +27,17 @@ return [
         'newsroom.admin' => Role::Admin,
     ],
 
+    /*
+    |--------------------------------------------------------------------
+    | Staff / admin directory session lifetime
+    |--------------------------------------------------------------------
+    |
+    | Maximum age of a Staff or Admin session after the last successful
+    | OIDC groups check. After this, the next request signs them out so
+    | they re-authenticate and their groups are checked again. Public
+    | users are unaffected. Remember-me cannot extend past this limit.
+    |
+    */
+    'staff_session_max_age_hours' => 24,
+
 ];

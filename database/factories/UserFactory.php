@@ -69,6 +69,7 @@ class UserFactory extends Factory
             'auth_provider' => 'cloudron_oidc',
             'password' => null,
             'external_id' => fake()->uuid(),
+            'directory_checked_at' => now(),
         ]);
     }
 

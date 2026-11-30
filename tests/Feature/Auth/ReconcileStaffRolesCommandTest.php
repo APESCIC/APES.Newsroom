@@ -13,59 +13,66 @@ class ReconcileStaffRolesCommandTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_command_demotes_staff_without_recognised_groups(): void
+    public function test_command_revokes_stale_staff_sessions_without_calling_ldap(): void
     {
-        $user = User::factory()->admin()->create(['email' => 'staffer@example.com']);
-
-        $lookup = Mockery::mock(LdapGroupLookup::class);
-        $lookup->shouldReceive('groupsForEmail')->with('staffer@example.com')->andReturn([]);
-        $this->app->instance(LdapGroupLookup::class, $lookup);
-
-        $this->artisan('staff:reconcile-roles')->assertSuccessful();
-
-        $this->assertSame(Role::Public, $user->fresh()->role);
-    }
-
-    public function test_command_updates_role_when_ldap_membership_changes(): void
-    {
-        $user = User::factory()->staff()->create(['email' => 'staffer@example.com']);
-
-        $lookup = Mockery::mock(LdapGroupLookup::class);
-        $lookup->shouldReceive('groupsForEmail')->with('staffer@example.com')->andReturn(['newsroom-admins']);
-        $this->app->instance(LdapGroupLookup::class, $lookup);
-
-        $this->artisan('staff:reconcile-roles')->assertSuccessful();
-
-        $this->assertSame(Role::Admin, $user->fresh()->role);
-    }
-
-    public function test_command_ignores_the_retired_group_and_keeps_admin_from_newsroom_admin(): void
-    {
-        $user = User::factory()->admin()->create(['email' => 'owner@example.com']);
-
-        $lookup = Mockery::mock(LdapGroupLookup::class);
-        $lookup->shouldReceive('groupsForEmail')->with('owner@example.com')->andReturn([
-            'cn=newsroom.superadmin,ou=groups,dc=cloudron',
-            'cn=newsroom.admin,ou=groups,dc=cloudron',
+        $stale = User::factory()->staff()->create([
+            'directory_checked_at' => now()->subHours(25),
         ]);
-        $this->app->instance(LdapGroupLookup::class, $lookup);
-
-        $this->artisan('staff:reconcile-roles')->assertSuccessful();
-
-        $this->assertSame(Role::Admin, $user->fresh()->role);
-        $this->assertDatabaseMissing('audit_logs', ['action' => 'staff.role_changed', 'subject_id' => $user->id]);
-    }
-
-    public function test_command_treats_membership_of_only_the_retired_group_as_no_group(): void
-    {
-        $user = User::factory()->admin()->create(['email' => 'stray@example.com']);
+        $fresh = User::factory()->staff()->create([
+            'directory_checked_at' => now()->subHours(1),
+        ]);
+        $epoch = $stale->auth_epoch;
 
         $lookup = Mockery::mock(LdapGroupLookup::class);
-        $lookup->shouldReceive('groupsForEmail')->with('stray@example.com')->andReturn(['cn=newsroom.superadmin,ou=groups,dc=cloudron']);
+        $lookup->shouldNotReceive('groupsForEmail');
         $this->app->instance(LdapGroupLookup::class, $lookup);
 
         $this->artisan('staff:reconcile-roles')->assertSuccessful();
 
-        $this->assertSame(Role::Public, $user->fresh()->role);
+        $this->assertSame($epoch + 1, $stale->fresh()->auth_epoch);
+        $this->assertSame(0, $fresh->fresh()->auth_epoch);
+        $this->assertSame(Role::Staff, $stale->fresh()->role);
+        $this->assertDatabaseHas('audit_logs', [
+            'action' => 'staff.session_revoked',
+            'subject_id' => $stale->id,
+        ]);
+    }
+
+    public function test_command_revokes_stale_admin_sessions(): void
+    {
+        $admin = User::factory()->admin()->create([
+            'directory_checked_at' => now()->subDay(),
+        ]);
+        $epoch = $admin->auth_epoch;
+
+        $this->artisan('staff:reconcile-roles')->assertSuccessful();
+
+        $this->assertSame($epoch + 1, $admin->fresh()->auth_epoch);
+        $this->assertSame(Role::Admin, $admin->fresh()->role);
+    }
+
+    public function test_command_treats_a_null_directory_check_as_stale(): void
+    {
+        $staff = User::factory()->staff()->create([
+            'directory_checked_at' => null,
+        ]);
+        $epoch = $staff->auth_epoch;
+
+        $this->artisan('staff:reconcile-roles')->assertSuccessful();
+
+        $this->assertSame($epoch + 1, $staff->fresh()->auth_epoch);
+    }
+
+    public function test_command_does_not_touch_public_users(): void
+    {
+        $member = User::factory()->create([
+            'directory_checked_at' => null,
+            'auth_epoch' => 0,
+        ]);
+
+        $this->artisan('staff:reconcile-roles')->assertSuccessful();
+
+        $this->assertSame(0, $member->fresh()->auth_epoch);
+        $this->assertSame(Role::Public, $member->fresh()->role);
     }
 }
