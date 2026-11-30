@@ -61,7 +61,7 @@ class User extends Authenticatable implements HasPasskeys, MustVerifyEmail
             'matched_mailing_notice_pending' => 'boolean',
             'password' => 'hashed',
             'role' => Role::class,
-            'ldap_group_snapshot' => 'array',
+            'directory_group_snapshot' => 'array',
             'directory_checked_at' => 'datetime',
             'auth_epoch' => 'integer',
             'two_factor_secret' => 'encrypted',

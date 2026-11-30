@@ -11,7 +11,6 @@ use Illuminate\Console\Command;
 /**
  * Scheduled safety net for Cloudron staff sessions (#838).
  *
- * Without LDAP the app cannot refresh directory groups in the background.
  * Staff and admin sessions older than the configured max age since the last
  * OIDC groups check are revoked so the person must sign in again.
  */

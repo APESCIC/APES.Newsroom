@@ -47,27 +47,6 @@ return [
 
     /*
     |--------------------------------------------------------------------------
-    | Cloudron LDAP addon
-    |--------------------------------------------------------------------------
-    |
-    | Read directly from the CLOUDRON_LDAP_* environment variables Cloudron
-    | injects for the LDAP addon (docs.cloudron.io/packaging/addons#ldap).
-    | Consumed by staff role reconciliation via LdapGroupLookup.
-    | Values are absent outside Cloudron; group mapping happens in code,
-    | not here, so no group names are hard-coded to a config value.
-    |
-    */
-
-    'cloudron_ldap' => [
-        'url' => env('CLOUDRON_LDAP_URL'),
-        'users_base_dn' => env('CLOUDRON_LDAP_USERS_BASE_DN'),
-        'groups_base_dn' => env('CLOUDRON_LDAP_GROUPS_BASE_DN'),
-        'bind_dn' => env('CLOUDRON_LDAP_BIND_DN'),
-        'bind_password' => env('CLOUDRON_LDAP_BIND_PASSWORD'),
-    ],
-
-    /*
-    |--------------------------------------------------------------------------
     | Cloudron OIDC addon
     |--------------------------------------------------------------------------
     |

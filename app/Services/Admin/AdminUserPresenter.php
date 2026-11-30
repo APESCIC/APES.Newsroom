@@ -75,7 +75,7 @@ class AdminUserPresenter
             'email_verified_at' => $user->email_verified_at?->toIso8601String(),
             'sso_managed' => $user->requiresSso(),
             'role_source' => $user->auth_provider === 'cloudron_oidc'
-                ? ['type' => 'directory', 'groups' => array_values($user->ldap_group_snapshot ?? [])]
+                ? ['type' => 'directory', 'groups' => array_values($user->directory_group_snapshot ?? [])]
                 : ['type' => 'in_app', 'groups' => []],
             'recovery_codes_remaining' => $user->hasTwoFactorEnabled() ? $this->twoFactor->remainingRecoveryCodes($user) : 0,
             'passkeys' => $user->passkeys()->oldest()->get()->map(fn (Passkey $passkey) => [

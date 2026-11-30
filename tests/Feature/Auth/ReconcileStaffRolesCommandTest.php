@@ -4,16 +4,14 @@ namespace Tests\Feature\Auth;
 
 use App\Enums\Role;
 use App\Models\User;
-use App\Services\Auth\LdapGroupLookup;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Mockery;
 use Tests\TestCase;
 
 class ReconcileStaffRolesCommandTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_command_revokes_stale_staff_sessions_without_calling_ldap(): void
+    public function test_command_revokes_stale_staff_sessions(): void
     {
         $stale = User::factory()->staff()->create([
             'directory_checked_at' => now()->subHours(25),
@@ -22,10 +20,6 @@ class ReconcileStaffRolesCommandTest extends TestCase
             'directory_checked_at' => now()->subHours(1),
         ]);
         $epoch = $stale->auth_epoch;
-
-        $lookup = Mockery::mock(LdapGroupLookup::class);
-        $lookup->shouldNotReceive('groupsForEmail');
-        $this->app->instance(LdapGroupLookup::class, $lookup);
 
         $this->artisan('staff:reconcile-roles')->assertSuccessful();
 

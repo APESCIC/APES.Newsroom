@@ -97,7 +97,7 @@ class AdminUsersTest extends TestCase
     public function test_detail_shows_sessions_tokens_role_source_and_security_events(): void
     {
         $admin = User::factory()->admin()->create();
-        $staff = User::factory()->staff()->create(['ldap_group_snapshot' => ['newsroom-staff']]);
+        $staff = User::factory()->staff()->create(['directory_group_snapshot' => ['newsroom-staff']]);
         UserSession::factory()->create(['user_id' => $staff->id, 'ip_address' => '198.51.100.7']);
         UserSession::factory()->revoked()->create(['user_id' => $staff->id]);
         ApiToken::issue($staff, 'ci');

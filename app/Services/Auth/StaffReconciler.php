@@ -72,7 +72,7 @@ class StaffReconciler
             'password' => null,
             'auth_provider' => 'cloudron_oidc',
             'role' => $role,
-            'ldap_group_snapshot' => $groups,
+            'directory_group_snapshot' => $groups,
             'directory_checked_at' => now(),
         ])->save();
 
