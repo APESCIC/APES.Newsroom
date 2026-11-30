@@ -35,6 +35,8 @@ class CloudronOidcController extends Controller
 
     public function redirect(Request $request): RedirectResponse
     {
+        abort_if(app()->environment('local'), 404);
+
         return $this->startAuthorization($request);
     }
 
@@ -44,6 +46,8 @@ class CloudronOidcController extends Controller
      */
     public function reauthenticate(Request $request): RedirectResponse
     {
+        abort_if(app()->environment('local'), 404);
+
         $request->session()->put(self::REAUTH_SESSION_KEY, [
             'user_id' => $request->user()->id,
             'started_at' => now()->getTimestamp(),
@@ -54,6 +58,8 @@ class CloudronOidcController extends Controller
 
     public function callback(Request $request): RedirectResponse
     {
+        abort_if(app()->environment('local'), 404);
+
         $reauth = $request->session()->pull(self::REAUTH_SESSION_KEY);
 
         if (! is_array($reauth) && $request->user()) {

@@ -18,10 +18,11 @@ class AuthenticatedSessionController extends Controller
     public function create(): Response
     {
         $discoveryUrl = config('services.cloudron_oidc.discovery_url');
+        $cloudronAvailable = filled($discoveryUrl) && ! app()->environment('local');
 
         return Inertia::render('Auth/Login', [
-            'staffLoginUrl' => $discoveryUrl ? route('cloudron.redirect') : null,
-            'staffLoginLabel' => $discoveryUrl
+            'staffLoginUrl' => $cloudronAvailable ? route('cloudron.redirect') : null,
+            'staffLoginLabel' => $cloudronAvailable
                 ? 'Log in with '.config('services.cloudron_oidc.provider_name')
                 : null,
             'rememberDays' => max(1, intdiv((int) config('auth.guards.web.remember', 43200), 1440)),
