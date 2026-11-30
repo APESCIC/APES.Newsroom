@@ -3,14 +3,11 @@
 namespace Tests\Feature\Auth;
 
 use App\Enums\Role;
-use App\Exceptions\Auth\LdapUnreachableException;
 use App\Models\AuditLog;
 use App\Models\User;
-use App\Services\Auth\LdapGroupLookup;
 use App\Services\Auth\StaffOidcIdentity;
 use App\Services\Auth\StaffReconciler;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Mockery;
 use Tests\TestCase;
 
 class StaffOidcLoginTest extends TestCase
@@ -21,35 +18,37 @@ class StaffOidcLoginTest extends TestCase
 
     private const ADMIN_GROUP = 'newsroom-admins';
 
+    private const LIVE_STAFF_GROUP = 'newsroom.staff';
+
+    private const LIVE_ADMIN_GROUP = 'newsroom.admin';
+
     /** Groups retired in v1.28.0 (#724); kept here to prove they grant nothing. */
     private const RETIRED_LOCAL_GROUP = 'newsroom-super-admins';
 
     private const RETIRED_CLOUDRON_GROUP = 'newsroom.superadmin';
 
-    private function identity(string $sub = 'oidc-sub-1', bool $emailVerified = true): StaffOidcIdentity
+    /**
+     * @param  list<string>  $groups
+     */
+    private function identity(array $groups = [self::STAFF_GROUP], string $sub = 'oidc-sub-1', bool $emailVerified = true): StaffOidcIdentity
     {
-        return new StaffOidcIdentity(sub: $sub, email: 'staffer@example.com', name: 'Staffer Person', emailVerified: $emailVerified);
+        return new StaffOidcIdentity(
+            sub: $sub,
+            email: 'staffer@example.com',
+            name: 'Staffer Person',
+            emailVerified: $emailVerified,
+            groups: $groups,
+        );
     }
 
-    private function reconcilerWithGroups(array $groups): StaffReconciler
+    private function reconciler(): StaffReconciler
     {
-        $lookup = Mockery::mock(LdapGroupLookup::class);
-        $lookup->shouldReceive('groupsForEmail')->andReturn($groups);
-
-        return $this->app->make(StaffReconciler::class, ['ldap' => $lookup]);
-    }
-
-    private function reconcilerThatFails(): StaffReconciler
-    {
-        $lookup = Mockery::mock(LdapGroupLookup::class);
-        $lookup->shouldReceive('groupsForEmail')->andThrow(new LdapUnreachableException('down'));
-
-        return $this->app->make(StaffReconciler::class, ['ldap' => $lookup]);
+        return $this->app->make(StaffReconciler::class);
     }
 
     public function test_a_single_recognised_group_grants_staff(): void
     {
-        $result = $this->reconcilerWithGroups([self::STAFF_GROUP])->reconcile($this->identity());
+        $result = $this->reconciler()->reconcile($this->identity([self::STAFF_GROUP]));
 
         $this->assertTrue($result->allowed);
         $this->assertSame(Role::Staff, $result->user->role);
@@ -57,9 +56,25 @@ class StaffOidcLoginTest extends TestCase
         $this->assertNull($result->user->password);
     }
 
+    public function test_live_staff_group_claim_grants_staff(): void
+    {
+        $result = $this->reconciler()->reconcile($this->identity([self::LIVE_STAFF_GROUP]));
+
+        $this->assertTrue($result->allowed);
+        $this->assertSame(Role::Staff, $result->user->role);
+    }
+
     public function test_an_admin_group_grants_admin(): void
     {
-        $result = $this->reconcilerWithGroups([self::ADMIN_GROUP])->reconcile($this->identity());
+        $result = $this->reconciler()->reconcile($this->identity([self::ADMIN_GROUP]));
+
+        $this->assertTrue($result->allowed);
+        $this->assertSame(Role::Admin, $result->user->role);
+    }
+
+    public function test_live_admin_group_claim_grants_admin(): void
+    {
+        $result = $this->reconciler()->reconcile($this->identity([self::LIVE_ADMIN_GROUP]));
 
         $this->assertTrue($result->allowed);
         $this->assertSame(Role::Admin, $result->user->role);
@@ -67,8 +82,8 @@ class StaffOidcLoginTest extends TestCase
 
     public function test_the_retired_admin_groups_are_not_recognised(): void
     {
-        foreach ([self::RETIRED_LOCAL_GROUP, 'cn='.self::RETIRED_CLOUDRON_GROUP.',ou=groups,dc=cloudron'] as $group) {
-            $result = $this->reconcilerWithGroups([$group])->reconcile($this->identity());
+        foreach ([self::RETIRED_LOCAL_GROUP, self::RETIRED_CLOUDRON_GROUP] as $group) {
+            $result = $this->reconciler()->reconcile($this->identity([$group]));
 
             $this->assertFalse($result->allowed, $group);
         }
@@ -78,35 +93,15 @@ class StaffOidcLoginTest extends TestCase
 
     public function test_membership_in_multiple_groups_grants_the_highest_matched_role(): void
     {
-        $result = $this->reconcilerWithGroups([self::STAFF_GROUP, self::ADMIN_GROUP])->reconcile($this->identity());
+        $result = $this->reconciler()->reconcile($this->identity([self::LIVE_STAFF_GROUP, self::LIVE_ADMIN_GROUP]));
 
         $this->assertTrue($result->allowed);
         $this->assertSame(Role::Admin, $result->user->role);
     }
 
-    public function test_login_is_denied_when_ldap_is_unreachable(): void
-    {
-        $result = $this->reconcilerThatFails()->reconcile($this->identity());
-
-        $this->assertFalse($result->allowed);
-        $this->assertNull($result->user);
-        $this->assertNotNull($result->denialReason);
-        $this->assertSame(0, User::count());
-    }
-
-    public function test_login_is_denied_when_ldap_is_unreachable_and_does_not_touch_an_existing_users_role(): void
-    {
-        $existing = User::factory()->admin()->create(['external_id' => 'oidc-sub-1']);
-
-        $this->reconcilerThatFails()->reconcile($this->identity());
-
-        $existing->refresh();
-        $this->assertSame(Role::Admin, $existing->role);
-    }
-
     public function test_login_is_denied_when_the_user_has_no_recognised_group(): void
     {
-        $result = $this->reconcilerWithGroups(['cn=some-unrelated-group,dc=apes,dc=org,dc=uk'])->reconcile($this->identity());
+        $result = $this->reconciler()->reconcile($this->identity(['some-unrelated-group']));
 
         $this->assertFalse($result->allowed);
         $this->assertSame(0, User::count());
@@ -114,7 +109,7 @@ class StaffOidcLoginTest extends TestCase
 
     public function test_login_is_denied_when_the_user_belongs_to_no_groups_at_all(): void
     {
-        $result = $this->reconcilerWithGroups([])->reconcile($this->identity());
+        $result = $this->reconciler()->reconcile($this->identity([]));
 
         $this->assertFalse($result->allowed);
     }
@@ -124,36 +119,30 @@ class StaffOidcLoginTest extends TestCase
         $existing = User::factory()->admin()->create(['external_id' => 'oidc-sub-1']);
         $this->assertSame(Role::Admin, $existing->role);
 
-        $result = $this->reconcilerWithGroups([self::STAFF_GROUP])->reconcile($this->identity('oidc-sub-1'));
+        $result = $this->reconciler()->reconcile($this->identity([self::LIVE_STAFF_GROUP], 'oidc-sub-1'));
 
         $this->assertTrue($result->allowed);
         $this->assertSame($existing->id, $result->user->id);
         $this->assertSame(Role::Staff, $result->user->fresh()->role);
+        $this->assertDatabaseHas('audit_logs', [
+            'action' => 'staff.role_changed',
+            'subject_id' => $existing->id,
+        ]);
     }
 
     public function test_a_staff_account_never_has_a_local_password_after_reconciliation(): void
     {
-        $result = $this->reconcilerWithGroups([self::STAFF_GROUP])->reconcile($this->identity());
+        $result = $this->reconciler()->reconcile($this->identity([self::STAFF_GROUP]));
 
         $this->assertNull($result->user->password);
     }
 
     public function test_a_member_of_the_retired_group_and_admin_signs_in_as_admin(): void
     {
-        $result = $this->reconcilerWithGroups([
-            'cn='.self::RETIRED_CLOUDRON_GROUP.',ou=groups,dc=cloudron',
-            'cn=newsroom.admin,ou=groups,dc=cloudron',
-        ])->reconcile($this->identity());
-
-        $this->assertTrue($result->allowed);
-        $this->assertSame(Role::Admin, $result->user->role);
-    }
-
-    public function test_cloudron_admin_memberof_dn_grants_admin(): void
-    {
-        $result = $this->reconcilerWithGroups([
-            'cn=newsroom.admin,ou=groups,dc=cloudron',
-        ])->reconcile($this->identity());
+        $result = $this->reconciler()->reconcile($this->identity([
+            self::RETIRED_CLOUDRON_GROUP,
+            self::LIVE_ADMIN_GROUP,
+        ]));
 
         $this->assertTrue($result->allowed);
         $this->assertSame(Role::Admin, $result->user->role);
@@ -167,8 +156,7 @@ class StaffOidcLoginTest extends TestCase
             'auth_provider' => 'cloudron_oidc',
         ]);
 
-        $result = $this->reconcilerWithGroups([self::STAFF_GROUP])
-            ->reconcile($this->identity('new-sub'));
+        $result = $this->reconciler()->reconcile($this->identity([self::STAFF_GROUP], 'new-sub'));
 
         $this->assertTrue($result->allowed);
         $this->assertSame($existing->id, $result->user->id);
@@ -185,7 +173,7 @@ class StaffOidcLoginTest extends TestCase
             'role' => Role::Public,
         ]);
 
-        $result = $this->reconcilerWithGroups([self::STAFF_GROUP])->reconcile($this->identity());
+        $result = $this->reconciler()->reconcile($this->identity([self::STAFF_GROUP]));
 
         $this->assertTrue($result->allowed);
         $this->assertSame($existing->id, $result->user->id);
@@ -208,8 +196,7 @@ class StaffOidcLoginTest extends TestCase
             'external_id' => null,
         ]);
 
-        $result = $this->reconcilerWithGroups([self::ADMIN_GROUP])
-            ->reconcile($this->identity(emailVerified: false));
+        $result = $this->reconciler()->reconcile($this->identity([self::ADMIN_GROUP], emailVerified: false));
 
         $this->assertFalse($result->allowed);
         $this->assertStringContainsString('administrator', (string) $result->denialReason);
@@ -227,7 +214,7 @@ class StaffOidcLoginTest extends TestCase
             'external_id' => null,
         ]);
 
-        $result = $this->reconcilerWithGroups([self::ADMIN_GROUP])->reconcile($this->identity());
+        $result = $this->reconciler()->reconcile($this->identity([self::ADMIN_GROUP]));
 
         $this->assertFalse($result->allowed);
         $this->assertSame(Role::Public, $existing->fresh()->role);
@@ -239,7 +226,7 @@ class StaffOidcLoginTest extends TestCase
         User::factory()->staff()->create(['external_id' => 'oidc-sub-1', 'email' => 'old@example.com']);
         $other = User::factory()->create(['email' => 'staffer@example.com']);
 
-        $result = $this->reconcilerWithGroups([self::STAFF_GROUP])->reconcile($this->identity());
+        $result = $this->reconciler()->reconcile($this->identity([self::STAFF_GROUP]));
 
         $this->assertFalse($result->allowed);
         $this->assertSame(Role::Public, $other->fresh()->role);
@@ -254,13 +241,13 @@ class StaffOidcLoginTest extends TestCase
             'remember_token' => 'old-remember-token',
         ]);
 
-        $this->reconcilerWithGroups([self::STAFF_GROUP])->reconcile($this->identity());
+        $this->reconciler()->reconcile($this->identity([self::STAFF_GROUP]));
 
         $existing->refresh();
         $this->assertSame(1, $existing->auth_epoch);
         $this->assertNotSame('old-remember-token', $existing->remember_token);
 
-        $this->reconcilerWithGroups([self::ADMIN_GROUP])->reconcile($this->identity());
+        $this->reconciler()->reconcile($this->identity([self::ADMIN_GROUP]));
 
         $this->assertSame(2, $existing->fresh()->auth_epoch);
     }
@@ -272,7 +259,7 @@ class StaffOidcLoginTest extends TestCase
             'external_id' => 'oidc-sub-1',
         ]);
 
-        $this->reconcilerWithGroups([self::STAFF_GROUP])->reconcile($this->identity());
+        $this->reconciler()->reconcile($this->identity([self::STAFF_GROUP]));
 
         $this->assertSame(0, $existing->fresh()->auth_epoch);
     }

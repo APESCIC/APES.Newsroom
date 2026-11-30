@@ -3,7 +3,6 @@
 namespace App\Services\Auth;
 
 use App\Enums\Role;
-use App\Exceptions\Auth\LdapUnreachableException;
 use App\Models\User;
 use App\Services\Audit\AuditLogger;
 use App\Services\Mailing\LinkMailingContactService;
@@ -11,18 +10,17 @@ use RuntimeException;
 
 /**
  * Reconciles a Cloudron OIDC identity into a local staff User record,
- * deriving the user's Role from their LDAP group membership.
+ * deriving the user's Role from the OIDC `groups` claim.
  *
- * Fail-closed by design: any failure or ambiguity in the LDAP lookup
+ * Fail-closed by design: a missing, empty or unrecognised groups list
  * denies the login outright rather than granting or preserving an
- * elevated role. See docs/epic-1-build-plan.md issue #4.
+ * elevated role.
  */
 class StaffReconciler
 {
     private const ADMIN_REVIEW_MESSAGE = 'Staff sign-in failed: this account needs to be linked by an administrator. Please contact the newsroom team.';
 
     public function __construct(
-        private readonly LdapGroupLookup $ldap,
         private readonly UserSessionRevoker $sessions,
         private readonly AuditLogger $audit,
         private readonly LinkMailingContactService $mailingLinks,
@@ -30,14 +28,7 @@ class StaffReconciler
 
     public function reconcile(StaffOidcIdentity $identity): StaffReconcileResult
     {
-        try {
-            $groups = $this->ldap->groupsForEmail($identity->email);
-        } catch (LdapUnreachableException) {
-            return StaffReconcileResult::deny(
-                'Staff sign-in failed: directory is currently unreachable. Please try again shortly.'
-            );
-        }
-
+        $groups = $identity->groups;
         $matchedRoles = $this->matchRoles($groups);
 
         if ($matchedRoles === []) {
@@ -120,7 +111,7 @@ class StaffReconciler
      */
     private function matchRoles(array $groups): array
     {
-        $map = collect(config('rbac.ldap_group_map', []))
+        $map = collect(config('rbac.directory_group_map', []))
             ->mapWithKeys(fn (Role $role, string $key) => [mb_strtolower($key) => $role]);
 
         return collect($groups)
@@ -133,11 +124,10 @@ class StaffReconciler
     }
 
     /**
-     * Build case-insensitive lookup keys for a memberof value.
+     * Build case-insensitive lookup keys for a group claim value.
      *
-     * Cloudron returns full DNs (`cn=newsroom.staff,ou=groups,dc=cloudron`);
-     * local OpenLDAP tests often pass bare CNs. Match both the raw value
-     * and the CN RDN when present.
+     * Cloudron's OIDC claim is normally a bare group name; full DNs are
+     * still matched by CN RDN when present.
      *
      * @return array<int, string>
      */

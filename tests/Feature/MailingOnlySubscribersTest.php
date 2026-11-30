@@ -11,7 +11,6 @@ use App\Models\MailingListSubscription;
 use App\Models\Newsletter;
 use App\Models\Suppression;
 use App\Models\User;
-use App\Services\Auth\LdapGroupLookup;
 use App\Services\Auth\StaffOidcIdentity;
 use App\Services\Auth\StaffReconciler;
 use App\Services\Mailing\LinkMailingContactService;
@@ -224,14 +223,12 @@ class MailingOnlySubscribersTest extends TestCase
             'confirmed_at' => now(),
         ]);
 
-        $ldap = \Mockery::mock(LdapGroupLookup::class);
-        $ldap->shouldReceive('groupsForEmail')->andReturn(['newsroom-staff']);
-
-        $result = $this->app->make(StaffReconciler::class, ['ldap' => $ldap])->reconcile(new StaffOidcIdentity(
+        $result = $this->app->make(StaffReconciler::class)->reconcile(new StaffOidcIdentity(
             sub: 'oidc-staff-1',
             email: 'staffer@example.com',
             name: 'Staffer',
             emailVerified: true,
+            groups: ['newsroom-staff'],
         ));
 
         $this->assertTrue($result->allowed);

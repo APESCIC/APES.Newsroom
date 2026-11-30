@@ -29,7 +29,7 @@ class ReconcileStaffRolesCommand extends Command
             ->whereNotNull('external_id')
             ->get();
 
-        $map = collect(config('rbac.ldap_group_map', []))
+        $map = collect(config('rbac.directory_group_map', []))
             ->mapWithKeys(fn (Role $role, string $group) => [mb_strtolower($group) => $role]);
 
         $updated = 0;

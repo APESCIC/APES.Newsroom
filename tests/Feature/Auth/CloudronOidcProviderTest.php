@@ -69,6 +69,26 @@ class CloudronOidcProviderTest extends TestCase
             rtrim(strtr(base64_encode(hash('sha256', $provider->getPkceCode(), true)), '+/', '-_'), '='),
             $query['code_challenge'],
         );
+        $this->assertSame('openid email profile groups', $query['scope']);
+    }
+
+    public function test_groups_claim_is_read_from_userinfo(): void
+    {
+        $this->userinfo['groups'] = ['newsroom.admin', 'newsroom.staff'];
+        $this->idToken = $this->signedIdToken();
+
+        $identity = app(CloudronOidcProvider::class)->exchangeCodeForIdentity('auth-code', 'pkce-verifier', self::NONCE);
+
+        $this->assertSame(['newsroom.admin', 'newsroom.staff'], $identity->groups);
+    }
+
+    public function test_a_missing_or_non_list_groups_claim_yields_an_empty_list(): void
+    {
+        $this->idToken = $this->signedIdToken();
+        $this->assertSame([], app(CloudronOidcProvider::class)->exchangeCodeForIdentity('auth-code', 'pkce-verifier', self::NONCE)->groups);
+
+        $this->userinfo['groups'] = 'newsroom.admin';
+        $this->assertSame([], app(CloudronOidcProvider::class)->exchangeCodeForIdentity('auth-code', 'pkce-verifier', self::NONCE)->groups);
     }
 
     public function test_a_valid_id_token_yields_the_identity_and_sends_the_pkce_verifier(): void

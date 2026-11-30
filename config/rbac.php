@@ -6,26 +6,23 @@ return [
 
     /*
     |--------------------------------------------------------------------
-    | LDAP group to role mapping
+    | Directory group to role mapping
     |--------------------------------------------------------------------
     |
-    | Maps Cloudron LDAP group identifiers to application Role values.
-    | Keys must match the values returned in each user's `memberof`
-    | attribute exactly (case-insensitive) — run the ldapsearch command
-    | in docs/deployment.md to discover the real group names after
-    | creating groups in Cloudron.
+    | Maps Cloudron directory group names (from the OIDC `groups` claim)
+    | to application Role values. Keys match the claim values
+    | case-insensitively. StaffReconciler also matches a CN RDN when a
+    | full DN is present, so map keys can be bare CNs.
     |
-    | Cloudron may return a full DN (`cn=newsroom.staff,ou=groups,dc=cloudron`).
-    | StaffReconciler also matches the CN RDN extracted from a DN, so map
-    | keys can be CNs. Include the hyphenated test-directory CNs and the live
-    | Cloudron dotted group names used on the directory.
+    | Include the hyphenated test-directory CNs and the live Cloudron
+    | dotted group names used on the directory.
     |
     */
-    'ldap_group_map' => [
+    'directory_group_map' => [
         // Hyphenated CNs used by test directories and the test suite
         'newsroom-staff' => Role::Staff,
         'newsroom-admins' => Role::Admin,
-        // Live Cloudron groups (memberof CNs)
+        // Live Cloudron groups
         'newsroom.staff' => Role::Staff,
         'newsroom.admin' => Role::Admin,
     ],
