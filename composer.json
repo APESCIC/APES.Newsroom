@@ -10,7 +10,7 @@
         "bacon/bacon-qr-code": "^3.1",
         "firebase/php-jwt": "^7.2",
         "giggsey/libphonenumber-for-php-lite": "^9.0",
-        "inertiajs/inertia-laravel": "^2.0",
+        "inertiajs/inertia-laravel": "^3.8",
         "laravel/framework": "^13.17",
         "laravel/tinker": "^3.0",
         "league/oauth2-client": "^2.9",
