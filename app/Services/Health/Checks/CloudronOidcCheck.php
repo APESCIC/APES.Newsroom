@@ -38,10 +38,15 @@ class CloudronOidcCheck implements IntegrationCheck
             return CheckResult::fail('Discovery document is missing the issuer or endpoints.');
         }
 
+        $scopes = $response->json('scopes_supported');
+        if (! is_array($scopes) || ! in_array('groups', $scopes, true)) {
+            return CheckResult::fail('Discovery document scopes_supported does not include groups.');
+        }
+
         if (blank(config('services.cloudron_oidc.client_id')) || blank(config('services.cloudron_oidc.client_secret'))) {
             return CheckResult::warn('Discovery document is reachable, but the OIDC client id or secret is not set.');
         }
 
-        return CheckResult::pass('Discovery document is reachable.');
+        return CheckResult::pass('Discovery document is reachable and supports the groups scope.');
     }
 }

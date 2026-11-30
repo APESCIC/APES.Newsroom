@@ -39,7 +39,10 @@ the member confirms it. Active newsletter subscriptions then move to the new
 address and ask for confirmation again.
 
 Accounts that sign in through Cloudron SSO keep their name, email, role and
-credentials in the directory. Their contact details can still be edited.
+credentials in the directory. Staff and admin roles come only from Cloudron
+groups in the OIDC `groups` claim, mapped in `config/rbac.php`
+(`directory_group_map`); in-app role changes are limited to demoting non-SSO
+accounts to Public. Their contact details can still be edited.
 
 ## Contact details
 

@@ -199,7 +199,7 @@ final class IntegrationDefinitions
             ],
             self::CLOUDRON_OIDC => [
                 'label' => 'Cloudron SSO',
-                'description' => 'Staff sign-in. Credentials are injected by Cloudron and stay in the server environment.',
+                'description' => 'Staff sign-in through the app\'s existing Cloudron OIDC client (`CLOUDRON_OIDC_*` on the server; LAMP has no oidc addon). Roles come from the OIDC groups claim. The discovery document must list groups in scopes_supported.',
                 'managed' => false,
                 'keys' => [],
             ],

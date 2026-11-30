@@ -28,8 +28,7 @@ the server environment (Cloudron-injected or needed before the app boots).
 | OpenAI | API key | `OPENAI_API_KEY` | `newsroom.ai_assist.api_key` | `AiAssistService` | Admin-managed |
 | Slack | Bot token | `SLACK_BOT_USER_OAUTH_TOKEN` | `services.slack.notifications.bot_user_oauth_token` | `SlackEditorialNotifier` | Admin-managed |
 | Slack | Default channel | `SLACK_BOT_USER_DEFAULT_CHANNEL` | `services.slack.notifications.channel` | `SlackEditorialNotifier` | Admin-managed |
-| Cloudron OIDC | Discovery URL, issuer, client id, client secret | `CLOUDRON_OIDC_*` | `services.cloudron_oidc.*` | `CloudronOidcProvider`, `RecentAuthentication` | Environment-only |
-| Cloudron LDAP | URL, base DNs, bind DN and password | `CLOUDRON_LDAP_*` | `services.cloudron_ldap.*`, `ldap.connections.default.*` | `LdapGroupLookup` | Environment-only |
+| Cloudron OIDC | Discovery URL, issuer, client id, client secret | `CLOUDRON_OIDC_*` | `services.cloudron_oidc.*` | `CloudronOidcProvider`, `StaffReconciler`, `RecentAuthentication` | Environment-only (existing Cloudron app client; LAMP has no oidc addon) |
 | SMTP | Host, port, user, password, from | `CLOUDRON_MAIL_*` / `MAIL_*` | `mail.*` | Laravel mailer | Environment-only |
 | Database | MySQL credentials | `CLOUDRON_MYSQL_*` / `DB_*` | `database.*` | Framework | Environment-only |
 | Redis | Host, port, password | `CLOUDRON_REDIS_*` / `REDIS_*` | `database.redis.*` | Cache, queue, session | Environment-only |
@@ -100,7 +99,7 @@ the server instead (see [`deployment.md`](deployment.md)).
 | Unsplash | Fetches one photo listing with the access key |
 | OpenAI | Lists models with the API key; warns if AI assist is turned off |
 | Slack | Calls `auth.test` with the bot token; warns if no channel is set |
-| Cloudron SSO | Fetches the OIDC discovery document (no key is sent) |
+| Cloudron SSO | Fetches the OIDC discovery document (no key is sent) and requires `groups` in `scopes_supported` |
 | Custom SMTP | Connects, negotiates TLS and signs in without sending; warns that ZeptoMail is for system mail only |
 
 Checks time out after 5 seconds and never send email, create charges or

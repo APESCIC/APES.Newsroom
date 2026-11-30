@@ -290,16 +290,13 @@ under `sudo -u www-data` looks clean against sqlite.
 
 ## OIDC client (staff sign-in)
 
-LAMP apps do **not** auto-inject OIDC credentials. Create an OpenID
-client manually in the Cloudron dashboard:
+Staff sign-in uses the Newsroom app's existing Cloudron OpenID Connect
+client. Cloudron LAMP 5.3.2 has no oidc addon, so credentials are not
+auto-injected: they are the `CLOUDRON_OIDC_*` values already present on
+the Cloudron server for this app. Never copy client secrets into issues,
+docs or chat.
 
-1. **Users & Groups → OpenID Clients → Add Client**
-2. **Redirect URI (live):** `https://www.apesnews.org.uk/auth/cloudron/callback`  <!-- pragma: allowlist secret -->
-   (legacy beta host may still appear in older clients; prefer the live origin)
-3. Scopes: `openid`, `email`, `profile`
-4. Note the client ID, client secret, and Cloudron domain
-
-Add to `/app/data/shared/.env` (never commit):
+Required keys on the server only (never commit):
 
 ```env
 CLOUDRON_OIDC_DISCOVERY_URL=https://<cloudron-domain>/.well-known/openid-configuration
@@ -309,13 +306,22 @@ CLOUDRON_OIDC_CLIENT_SECRET=<client-secret>
 CLOUDRON_OIDC_PROVIDER_NAME=Cloudron
 ```
 
+Prefer `cloudron env set` for `CLOUDRON_OIDC_*` so
+`CloudronEnvironmentServiceProvider` (which reads `getenv`) sees them after
+`config:cache`. Also keep the same keys in `/app/data/shared/.env` if you
+maintain that file by hand.
+
 Restart the app and run `php artisan config:cache` inside the container.
 The login page shows a staff sign-in button once `CLOUDRON_OIDC_DISCOVERY_URL`
-is set.
+is set. The discovery document must list `groups` in `scopes_supported`
+(checked by `deploy:preflight` and the Cloudron SSO integration check).
 
-For local development, create a **second** client with redirect URI
-`http://apes-newsroom.test/auth/cloudron/callback` — see
+Local development does not use Cloudron OIDC; see
 [`docs/local-dev.md`](local-dev.md).
+
+Sign-out in the Newsroom ends only the local session. It does not call
+Cloudron's end-session endpoint, so the Cloudron SSO session may remain
+until it expires or the person signs out of Cloudron separately.
 
 ### Staff two-factor authentication (Cloudron)
 
@@ -349,15 +355,23 @@ accepted. Set `PASSKEYS_RP_ID` and `PASSKEYS_ALLOWED_ORIGINS` only when the
 public host changes. Changing the RP ID invalidates every existing passkey,
 so members would have to add them again.
 
-## LDAP group mapping
+## Cloudron group mapping
 
-Staff roles are derived from each user's `memberof` attribute in Cloudron
-LDAP. Live Cloudron groups are `newsroom.staff` and `newsroom.admin`
-(mapped in `config/rbac.php`). `memberof` returns full DNs such as
-`cn=newsroom.staff,ou=groups,dc=cloudron`; the reconciler matches the CN RDN
-as well as bare CNs used in local OpenLDAP. A member of several groups gets
-the highest role; a member of none is refused at sign-in and demoted to
-Public by the daily `staff:reconcile-roles` run.
+Staff roles come from the OIDC `groups` claim at sign-in. Live Cloudron
+groups are `newsroom.staff` and `newsroom.admin`, mapped in
+`config/rbac.php` (`directory_group_map`). The reconciler matches bare
+group names and a CN RDN when a full DN appears. A member of several
+groups gets the highest role; a member of none is refused at sign-in and
+demoted to Public by the daily `staff:reconcile-roles` run.
+
+Staff and admin sessions are limited to 24 hours after the last successful
+OIDC groups check (`staff_session_max_age_hours` in `config/rbac.php`).
+After that, the next request signs them out so they re-authenticate and
+their groups are checked again. Public users are unaffected.
+
+Manage group membership in the Cloudron dashboard (Users & Groups). Confirm
+roles under Admin → Users after sign-in; the person's directory groups are
+stored on the account as `directory_group_snapshot`.
 
 ### Retiring the old super admin group (v1.28.0)
 
@@ -369,8 +383,8 @@ is split around it (#723):
    `newsroom.superadmin` and add each one to `newsroom.admin` as well. Check
    the app's access control (Cloudron → app → Access Control) allows
    `newsroom.admin` and `newsroom.staff`. Nobody's access changes yet,
-   because the highest group still wins. Confirm with the `memberof` search
-   above that each former member now lists `newsroom.admin`.
+   because the highest group still wins. Confirm in Cloudron that each
+   former member is in `newsroom.admin`.
 2. **Deploy v1.28.0.** Its migration turns every stored `super_admin` role
    and audit entry into `admin` and keeps the originals in
    `role_merge_snapshots` for rollback.
@@ -383,25 +397,6 @@ is split around it (#723):
 Rollback: re-create `newsroom.superadmin` and re-add its members, then roll
 the app back to v1.27.1 (`migrate:rollback` of the v1.28.0 migration
 restores the original roles and audit entries from the snapshot).
-
-**Discover group names** inside the Cloudron container:
-
-```bash
-cloudron exec --app 74a2a784-a161-4787-84ff-2b8efc957bc8 -- bash -c \  <!-- pragma: allowlist secret -->
-  'ldapsearch -x -H "$CLOUDRON_LDAP_URL" -D "$CLOUDRON_LDAP_BIND_DN" -w "$CLOUDRON_LDAP_BIND_PASSWORD" -b "$CLOUDRON_LDAP_GROUPS_BASE_DN" cn'
-```
-
-**Inspect a user's `memberof`:**
-
-```bash
-cloudron exec --app 74a2a784-a161-4787-84ff-2b8efc957bc8 -- bash -c \  <!-- pragma: allowlist secret -->
-  'ldapsearch -x -H "$CLOUDRON_LDAP_URL" -D "$CLOUDRON_LDAP_BIND_DN" -w "$CLOUDRON_LDAP_BIND_PASSWORD" -b "$CLOUDRON_LDAP_USERS_BASE_DN" "(mail=<user-email>)" memberof'
-```
-
-OIDC credentials for LAMP apps are not auto-injected. Prefer
-`cloudron env set` for `CLOUDRON_OIDC_*` so `CloudronEnvironmentServiceProvider`
-(which reads `getenv`) sees them after `config:cache`. Also keep the same
-keys in `/app/data/shared/.env` if you maintain that file by hand.
 
 ## Integration keys (Mailgun, Stripe, Unsplash, OpenAI, Slack)
 
@@ -426,7 +421,7 @@ falls back to the environment value again.
     /usr/bin/php /app/data/current/artisan integrations:check --now
   ```
 
-- Cloudron OIDC, LDAP, SMTP, MySQL and Redis stay environment-only.
+- Cloudron OIDC, SMTP, MySQL and Redis stay environment-only.
 
 ## Transport security (secure cookies, HSTS)
 

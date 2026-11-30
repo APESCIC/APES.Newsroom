@@ -12,7 +12,7 @@ and the [successful beta surface smoke](https://github.com/APESCIC/APES-Newsroom
 - [x] One-time server setup complete (PHP 8.4, Apache config, `run.sh`, scheduler cron)
 - [x] Redis addon enabled and `CLOUDRON_REDIS_*` vars present
 - [x] OIDC client registered with beta redirect URI
-- [x] LDAP groups created and `config/rbac.php` keys verified
+- [x] Cloudron groups created and `config/rbac.php` `directory_group_map` keys verified
 - [x] Guarded deployment preflight passed with Cloudron database/Redis reachable and `APP_DEBUG=false`
 
 ## Deploy execution
