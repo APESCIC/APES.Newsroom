@@ -15,9 +15,12 @@ class EnsureCanonicalHost
 {
     public function handle(Request $request, Closure $next): Response
     {
-        $requestHost = $request->getHost();
+        $requestHost = strtolower($request->getHost());
 
-        if (str_ends_with(strtolower($requestHost), '.test')) {
+        // Local Herd (*.test) and PHPUnit (localhost) hosts must not follow
+        // a production APP_URL, or tests and local previews redirect away.
+        if (str_ends_with($requestHost, '.test')
+            || in_array($requestHost, ['localhost', '127.0.0.1', '::1'], true)) {
             return $next($request);
         }
 
