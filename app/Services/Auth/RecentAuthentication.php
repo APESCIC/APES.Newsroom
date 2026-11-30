@@ -81,7 +81,9 @@ class RecentAuthentication
 
     public function methodFor(User $user): string
     {
-        if ($user->auth_provider === 'cloudron_oidc' && filled(config('services.cloudron_oidc.discovery_url'))) {
+        if ($user->auth_provider === 'cloudron_oidc'
+            && filled(config('services.cloudron_oidc.discovery_url'))
+            && ! app()->environment('local')) {
             return self::METHOD_SSO;
         }
 

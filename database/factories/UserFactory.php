@@ -33,6 +33,9 @@ class UserFactory extends Factory
             'remember_token' => Str::random(10),
             'role' => Role::Public,
             'auth_provider' => 'password',
+            // Fresh by default so Staff/Admin created with only a role
+            // override are not immediately ended by EnsureStaffDirectorySession.
+            'directory_checked_at' => now(),
         ];
     }
 
@@ -69,6 +72,7 @@ class UserFactory extends Factory
             'auth_provider' => 'cloudron_oidc',
             'password' => null,
             'external_id' => fake()->uuid(),
+            'directory_checked_at' => now(),
         ]);
     }
 

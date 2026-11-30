@@ -159,10 +159,17 @@ APES Newsroom's Vite port is 5181 with `strictPort`, so it fails loudly
 instead of moving to another project's port. Ports are listed in
 [profile.md](herd/profile.md#ports-used-by-apescic-projects).
 
+## Local staff sign-in
+
+Locally, staff and admin sign-in is only through the QA developer path:
+`/_dev/login`, the floating **Developer sign-in** bar, and the role switcher
+on `/login` (see [Developer sign-in](#developer-sign-in-local-role-preview)
+above). Do not configure Cloudron OIDC against a local Herd site; production
+staff roles come from the OIDC `groups` claim on the Cloudron server.
+
 ## Production-like testing (optional)
 
-Use this to check Redis drivers, staff OIDC sign-in and LDAP role mapping
-before a deploy.
+Use this to check Redis drivers before a deploy.
 
 **Redis.** Herd Pro runs Redis as a service. Create it once in Herd >
 Services (or `herd services:create redis`), then set:
@@ -183,27 +190,6 @@ uses. With `QUEUE_CONNECTION=redis`, run `composer dev` (or
 **Mail.** Mail always goes to Herd's mail catcher locally
 (`MAIL_MAILER=smtp`, `MAIL_HOST=127.0.0.1`, `MAIL_PORT=2525`). Read it in
 Herd > Mail; nothing leaves the machine.
-
-**OIDC (Cloudron client for local use).** Create a **second** OpenID client
-in the Cloudron dashboard with the redirect URI
-`http://apes-newsroom.test/auth/cloudron/callback`, then set:
-
-```env
-CLOUDRON_OIDC_DISCOVERY_URL=https://<cloudron-domain>/.well-known/openid-configuration
-CLOUDRON_OIDC_ISSUER=https://<cloudron-domain>
-CLOUDRON_OIDC_CLIENT_ID=<local-client-id>
-CLOUDRON_OIDC_CLIENT_SECRET=<local-client-secret>
-CLOUDRON_OIDC_PROVIDER_NAME=Cloudron
-```
-
-Sign-in uses PKCE (S256) and a nonce, and the callback verifies the ID token
-against the discovery document's `jwks_uri`. `CLOUDRON_OIDC_ISSUER` must match
-the token's `iss` claim (a trailing slash is ignored), and the client ID must
-be in its `aud` claim.
-
-**LDAP.** Copy the `CLOUDRON_LDAP_*` values for a test directory you can
-reach into `.env`. Never use production credentials locally. Group names are
-mapped to roles in `config/rbac.php`.
 
 Then check:
 
@@ -254,11 +240,11 @@ npm run test:frontend
 npm run build
 ```
 
-Auth tests need no live services. `StaffOidcLoginTest` mocks the LDAP lookup,
-`CloudronOidcProviderTest` signs ID tokens with a throwaway RSA key and fakes
-the discovery, JWKS, token and userinfo endpoints, `LdapGroupLookupTest` uses
-LdapRecord's directory emulator, and `LoginPageTest` checks the staff button
-appears only when OIDC is configured.
+Auth tests need no live services. `StaffOidcLoginTest` drives the reconciler
+with a fake OIDC identity (including `groups`), `CloudronOidcProviderTest`
+signs ID tokens with a throwaway RSA key and fakes the discovery, JWKS, token
+and userinfo endpoints, and `LoginPageTest` checks the staff button appears
+only when OIDC is configured.
 
 ## Debugging with Herd
 
@@ -283,6 +269,5 @@ the Laravel log (`herd logs:read`), slow and N+1 queries (`herd insights:analyze
 | `cache: false` on `/health` | `CACHE_STORE=redis` but Herd's Redis service is stopped or missing | Start it in Herd > Services, or set `CACHE_STORE=database` |
 | Demo images missing | `public/storage` link missing or GD off | `php artisan storage:link`; enable `extension=gd` with `herd ini 8.4`, then `herd restart php` |
 | 502 Bad Gateway | A stale PHP process or nginx config | `herd isolate 8.4 --site=apes-newsroom` rewrites the config; otherwise `herd restart` |
-| OIDC redirect mismatch | Wrong redirect URI on the client | Register `http://apes-newsroom.test/auth/cloudron/callback` exactly in Cloudron |
-| Staff sign-in denied (no group) | `memberof` values do not match `config/rbac.php` | Run ldapsearch (see `docs/deployment.md`) and update the keys |
+| Staff or admin cannot sign in locally | Expecting Cloudron OIDC on Herd | Use `/_dev/login` or the Developer sign-in bar (local only) |
 | Queue jobs not processing | Worker not running | Run `composer dev`, or `php artisan queue:work` |

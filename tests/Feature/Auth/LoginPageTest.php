@@ -24,6 +24,7 @@ class LoginPageTest extends TestCase
 
     public function test_login_page_shows_staff_sign_in_when_oidc_is_configured(): void
     {
+        // PHPUnit uses APP_ENV=testing, which is not local — Cloudron button shows.
         config(['services.cloudron_oidc.discovery_url' => 'https://cloudron.example/.well-known/openid-configuration']);
 
         $this->get(route('login'))

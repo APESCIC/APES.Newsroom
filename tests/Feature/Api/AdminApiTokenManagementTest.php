@@ -5,9 +5,9 @@ namespace Tests\Feature\Api;
 use App\Enums\Role;
 use App\Models\ApiToken;
 use App\Models\User;
-use App\Services\Auth\LdapGroupLookup;
+use App\Services\Auth\StaffOidcIdentity;
+use App\Services\Auth\StaffReconciler;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Mockery;
 use Tests\TestCase;
 
 class AdminApiTokenManagementTest extends TestCase
@@ -130,38 +130,45 @@ class AdminApiTokenManagementTest extends TestCase
         $this->assertSame(1, ApiToken::count());
     }
 
-    public function test_demotion_below_staff_deletes_the_users_tokens(): void
+    public function test_a_refused_oidc_login_does_not_delete_tokens(): void
     {
-        $demoted = User::factory()->admin()->create(['email' => 'leaver@example.com']);
-        $kept = User::factory()->staff()->create(['email' => 'stayer@example.com']);
-        ApiToken::issue($demoted, 'ci');
-        ApiToken::issue($kept, 'ci');
+        $admin = User::factory()->admin()->create([
+            'email' => 'leaver@example.com',
+            'external_id' => 'oidc-leaver',
+        ]);
+        ApiToken::issue($admin, 'ci');
 
-        $lookup = Mockery::mock(LdapGroupLookup::class);
-        $lookup->shouldReceive('groupsForEmail')->with('leaver@example.com')->andReturn([]);
-        $lookup->shouldReceive('groupsForEmail')->with('stayer@example.com')->andReturn(['newsroom-staff']);
-        $this->app->instance(LdapGroupLookup::class, $lookup);
+        $result = app(StaffReconciler::class)->reconcile(new StaffOidcIdentity(
+            sub: 'oidc-leaver',
+            email: 'leaver@example.com',
+            name: 'Leaver',
+            emailVerified: true,
+            groups: [],
+        ));
 
-        $this->artisan('staff:reconcile-roles')->assertSuccessful();
-
-        $this->assertSame(Role::Public, $demoted->fresh()->role);
-        $this->assertSame(0, $demoted->apiTokens()->count());
-        $this->assertSame(1, $kept->apiTokens()->count());
-        $this->assertDatabaseHas('audit_logs', ['action' => 'staff.role_changed', 'subject_id' => $demoted->id]);
+        $this->assertFalse($result->allowed);
+        $this->assertSame(Role::Admin, $admin->fresh()->role);
+        $this->assertSame(1, $admin->fresh()->apiTokens()->count());
     }
 
     public function test_a_downgrade_that_stays_at_staff_keeps_tokens(): void
     {
-        $admin = User::factory()->admin()->create(['email' => 'admin@example.com']);
+        $admin = User::factory()->admin()->create([
+            'email' => 'admin@example.com',
+            'external_id' => 'oidc-admin',
+        ]);
         ApiToken::issue($admin, 'ci');
 
-        $lookup = Mockery::mock(LdapGroupLookup::class);
-        $lookup->shouldReceive('groupsForEmail')->with('admin@example.com')->andReturn(['newsroom-staff']);
-        $this->app->instance(LdapGroupLookup::class, $lookup);
+        $result = app(StaffReconciler::class)->reconcile(new StaffOidcIdentity(
+            sub: 'oidc-admin',
+            email: 'admin@example.com',
+            name: 'Admin',
+            emailVerified: true,
+            groups: ['newsroom.staff'],
+        ));
 
-        $this->artisan('staff:reconcile-roles')->assertSuccessful();
-
+        $this->assertTrue($result->allowed);
         $this->assertSame(Role::Staff, $admin->fresh()->role);
-        $this->assertSame(1, $admin->apiTokens()->count());
+        $this->assertSame(1, $admin->fresh()->apiTokens()->count());
     }
 }

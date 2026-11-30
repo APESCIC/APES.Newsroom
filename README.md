@@ -41,7 +41,8 @@ Shipped through **v1.31.0**. v1.28.0 [merged super admin into admin](https://git
 | Staff | Members of the `newsroom.staff` Cloudron group | Write and edit posts and pages, manage media, people and campaigns |
 | Admin | Members of the `newsroom.admin` Cloudron group | Everything staff can, plus users, moderation, settings, integrations and mail sending; sensitive changes need a recent sign-in |
 
-Staff and admin roles come only from Cloudron directory groups. See
+Staff and admin roles come only from Cloudron directory groups via the OIDC
+`groups` claim (`config/rbac.php`). See
 [user management](docs/user-management.md) for the full list of actions.
 
 ## Product capabilities
@@ -52,7 +53,7 @@ Staff and admin roles come only from Cloudron directory groups. See
   preview, revisions, redirects, and SEO controls, edited in Editor.js or
   TinyMCE (see [Editors](#editors)).
 - Password, verification, reset, and magic-link journeys for public accounts;
-  Cloudron OIDC and LDAP-governed roles for staff.
+  Cloudron OIDC with roles from the `groups` claim for staff.
 - Per-channel mailing lists with double opt-in, consent evidence, suppressions,
   preferences, unsubscribe routes, campaign snapshots, and queued delivery.
 - Moderated public profiles, comments, reports, and reactions.
@@ -66,7 +67,7 @@ Staff and admin roles come only from Cloudron directory groups. See
 The application uses Laravel 13, PHP 8.4, Inertia, React, TypeScript, Editor.js,
 MySQL, and Redis. Production runs in an existing Cloudron LAMP app. Cloudron
 provides the database, Redis-backed cache/session/queue services, SMTP, OIDC,
-LDAP, backups, and runtime process management.
+backups, and runtime process management.
 
 [`CloudronEnvironmentServiceProvider`](app/Providers/CloudronEnvironmentServiceProvider.php)
 maps the platform's `CLOUDRON_*` environment values without storing credentials

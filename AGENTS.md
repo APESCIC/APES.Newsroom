@@ -23,8 +23,9 @@ publish; admins run users, moderation, settings and mail sending. Live at
   TinyMCE) content stored as Editor.js blocks, MySQL 8.4, Redis on Cloudron.
 - Production is a Cloudron LAMP app (Apache, `public/.htaccess`);
   `CloudronEnvironmentServiceProvider` maps `CLOUDRON_*` values at runtime.
-- Staff and admin roles come only from Cloudron directory groups
-  (`config/rbac.php`); see [docs/user-management.md](docs/user-management.md).
+- Staff and admin roles come only from Cloudron directory groups via the
+  OIDC `groups` claim (`config/rbac.php`); see
+  [docs/user-management.md](docs/user-management.md).
 
 ## Local development and preview
 

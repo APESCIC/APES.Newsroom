@@ -6,11 +6,9 @@ use App\Enums\Role;
 use App\Models\User;
 use App\Models\UserSession;
 use App\Notifications\ConfirmEmailChangeNotification;
-use App\Services\Auth\LdapGroupLookup;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Password;
-use Mockery;
 use Tests\TestCase;
 
 class SessionInvalidationTriggersTest extends TestCase
@@ -94,20 +92,19 @@ class SessionInvalidationTriggersTest extends TestCase
         $this->assertNull($other->fresh()->revoked_at);
     }
 
-    public function test_demotion_by_role_reconciliation_ends_every_session(): void
+    public function test_stale_directory_reconciliation_ends_every_session(): void
     {
-        $staff = User::factory()->staff()->create(['email' => 'staffer@example.com']);
+        $staff = User::factory()->staff()->create([
+            'email' => 'staffer@example.com',
+            'directory_checked_at' => now()->subHours(25),
+        ]);
         $session = UserSession::factory()->for($staff)->create();
         $epoch = $staff->auth_epoch;
-
-        $lookup = Mockery::mock(LdapGroupLookup::class);
-        $lookup->shouldReceive('groupsForEmail')->with('staffer@example.com')->andReturn([]);
-        $this->app->instance(LdapGroupLookup::class, $lookup);
 
         $this->artisan('staff:reconcile-roles')->assertSuccessful();
 
         $staff->refresh();
-        $this->assertSame(Role::Public, $staff->role);
+        $this->assertSame(Role::Staff, $staff->role);
         $this->assertSame($epoch + 1, $staff->auth_epoch);
         $this->assertNotNull($session->fresh()->revoked_at);
     }

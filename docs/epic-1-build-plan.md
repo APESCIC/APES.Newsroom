@@ -3,7 +3,7 @@
 Source: [Issue #1](https://github.com/APESCIC/APES-Newsroom/issues/1) and its sub-issues (#2–#11, #18).
 
 **Delivery status (2026-08-06):** Engineering acceptance for #2–#10 and #18
-landed on `main`; the watched beta deploy, rollback drill, live OIDC/LDAP proof,
+landed on `main`; the watched beta deploy, rollback drill, live OIDC groups proof,
 and named governance/accessibility approvals were recorded on their issues.
 Production cutover was separately authorized and completed under
 [#11](https://github.com/APESCIC/APES-Newsroom/issues/11#issuecomment-5208865545).
@@ -17,7 +17,7 @@ One Laravel 13 + Inertia/React app runs on the existing Cloudron LAMP app
 (`74a2a784-a161-4787-84ff-2b8efc957bc8`), with two surfaces: a public SEO
 newsroom for three APES channels (CIC, Shelter & Rescue, Pet Care Clinic), and
 authenticated workspaces for publishing, campaigns, moderation, and governance.
-Public accounts use password/magic-link login; staff use Cloudron OIDC + LDAP
+Public accounts use password/magic-link login; staff use Cloudron OIDC with
 role mapping. Content is versioned Editor.js JSON with a server-enforced block
 allowlist. Mailing lists are per-channel, double opt-in, and queued through
 Cloudron SMTP. Ghost content and members were imported from exported files with
@@ -97,7 +97,7 @@ authorization does not extend to later operational actions.
 - **#2 Design: IA & visual system.** Sitemap, navigation, responsive wireframes/prototypes, component inventory, design tokens, email template designs, WCAG 2.2 AA accessibility annotations. This is a design deliverable, not code — can run in parallel with #3, but frontend work in #4–#8 shouldn't proceed past scaffolding until relevant flows here are stakeholder-approved.
 
 **Phase 1 — Identity**
-- **#4 Public accounts + Cloudron staff RBAC.** Depends on #3. Establishes the `Role` contract every later authorization check (#5, #7, #8) relies on: public registration/magic-link/password reset, staff via OIDC+LDAP group mapping, fail-closed reconciliation, full authz test matrix.
+- **#4 Public accounts + Cloudron staff RBAC.** Depends on #3. Establishes the `Role` contract every later authorization check (#5, #7, #8) relies on: public registration/magic-link/password reset, staff via OIDC `groups` claim mapping, fail-closed reconciliation, full authz test matrix.
 
 **Phase 2 — Content and reading (parallel once #4 lands)**
 - **#5 Editor.js publishing/approval/scheduling/SEO workflow.** Depends on #3, #4. Defines the post schema, block allowlist, revision/approval/scheduling state machine, SEO fields, transaction-safe publish. #6 and #9 both build on this schema, so it should land before or alongside #6 rather than after.

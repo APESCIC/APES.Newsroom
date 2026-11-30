@@ -137,9 +137,33 @@ class IntegrationHealthChecksTest extends TestCase
             'issuer' => 'https://my.cloudron.test',
             'authorization_endpoint' => 'https://my.cloudron.test/auth',
             'token_endpoint' => 'https://my.cloudron.test/token',
+            'scopes_supported' => ['openid', 'email', 'profile', 'groups'],
         ])]);
 
-        $this->assertSame(IntegrationCheckStatus::Pass, $this->runner()->run(IntegrationDefinitions::CLOUDRON_OIDC, IntegrationCheckResult::TRIGGER_MANUAL)->status);
+        $result = $this->runner()->run(IntegrationDefinitions::CLOUDRON_OIDC, IntegrationCheckResult::TRIGGER_MANUAL);
+
+        $this->assertSame(IntegrationCheckStatus::Pass, $result->status);
+        $this->assertStringContainsString('groups', $result->message);
+    }
+
+    public function test_cloudron_oidc_fails_when_discovery_lacks_groups_scope(): void
+    {
+        config([
+            'services.cloudron_oidc.discovery_url' => 'https://my.cloudron.test/.well-known/openid-configuration',
+            'services.cloudron_oidc.client_id' => 'client',
+            'services.cloudron_oidc.client_secret' => 'secret',
+        ]);
+        Http::fake(['my.cloudron.test/*' => Http::response([
+            'issuer' => 'https://my.cloudron.test',
+            'authorization_endpoint' => 'https://my.cloudron.test/auth',
+            'token_endpoint' => 'https://my.cloudron.test/token',
+            'scopes_supported' => ['openid', 'email', 'profile'],
+        ])]);
+
+        $result = $this->runner()->run(IntegrationDefinitions::CLOUDRON_OIDC, IntegrationCheckResult::TRIGGER_MANUAL);
+
+        $this->assertSame(IntegrationCheckStatus::Fail, $result->status);
+        $this->assertStringContainsString('groups', $result->message);
     }
 
     public function test_timeouts_fail_with_a_plain_message(): void

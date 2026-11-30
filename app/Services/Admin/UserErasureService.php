@@ -93,7 +93,7 @@ class UserErasureService
             'role' => Role::Public,
             'auth_provider' => null,
             'external_id' => null,
-            'ldap_group_snapshot' => null,
+            'directory_group_snapshot' => null,
             'two_factor_secret' => null,
             'two_factor_recovery_codes' => null,
             'two_factor_confirmed_at' => null,

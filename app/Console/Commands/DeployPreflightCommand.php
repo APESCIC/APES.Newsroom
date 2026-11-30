@@ -7,6 +7,7 @@ use App\Support\DemoAccounts;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Redis;
 use Symfony\Component\Process\Process;
 use Throwable;
@@ -51,6 +52,7 @@ class DeployPreflightCommand extends Command
         $this->checkRedis();
         $this->checkPendingMigrations();
         $this->checkImageProcessing();
+        $this->checkOidcGroupsScope();
         $this->checkDemoAccounts();
 
         $this->newLine();
@@ -205,6 +207,43 @@ class DeployPreflightCommand extends Command
                 ? 'GD supports JPEG and WebP'.($codec->supports('image/avif') ? ' (AVIF uploads enabled)' : ' (AVIF uploads disabled)')
                 : 'GD is missing: '.$missing->join(', ')
         );
+    }
+
+    /**
+     * Staff roles need the OIDC `groups` scope on the discovery document.
+     */
+    private function checkOidcGroupsScope(): void
+    {
+        $discoveryUrl = config('services.cloudron_oidc.discovery_url');
+
+        if (blank($discoveryUrl)) {
+            $this->record('oidc.groups_scope', true, 'skipped: CLOUDRON_OIDC_DISCOVERY_URL not set');
+
+            return;
+        }
+
+        try {
+            $response = Http::timeout(5)->acceptJson()->get((string) $discoveryUrl);
+
+            if (! $response->successful()) {
+                $this->record('oidc.groups_scope', false, 'discovery document returned HTTP '.$response->status());
+
+                return;
+            }
+
+            $scopes = $response->json('scopes_supported');
+            $hasGroups = is_array($scopes) && in_array('groups', $scopes, true);
+
+            $this->record(
+                'oidc.groups_scope',
+                $hasGroups,
+                $hasGroups
+                    ? 'scopes_supported includes groups'
+                    : 'scopes_supported does not include groups'
+            );
+        } catch (Throwable $e) {
+            $this->record('oidc.groups_scope', false, 'could not fetch discovery document');
+        }
     }
 
     /**

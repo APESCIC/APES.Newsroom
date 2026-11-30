@@ -779,16 +779,23 @@ class ChangeLogHubTest extends TestCase
             'slug' => 'release-v1-33-2',
             'version' => 'v1.33.2',
             'channel' => 'beta',
+            'is_current' => false,
+            'is_published' => true,
+        ]);
+        $this->assertDatabaseHas('releases', [
+            'slug' => 'release-v1-34-0',
+            'version' => 'v1.34.0',
+            'channel' => 'beta',
             'is_current' => true,
             'is_published' => true,
         ]);
-        $this->assertDatabaseCount('releases', 95);
+        $this->assertDatabaseCount('releases', 96);
 
         $this->get('/change-log-hub')
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
-                ->has('releases', 95)
-                ->where('current.version', 'v1.33.2')
+                ->has('releases', 96)
+                ->where('current.version', 'v1.34.0')
                 ->where('current.channel', 'beta')
                 ->where('current.channel_label', 'Beta'));
     }

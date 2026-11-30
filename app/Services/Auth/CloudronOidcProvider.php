@@ -40,7 +40,7 @@ class CloudronOidcProvider
     {
         return $this->provider()->getAuthorizationUrl([
             ...$extra,
-            'scope' => ['openid', 'email', 'profile'],
+            'scope' => ['openid', 'email', 'profile', 'groups'],
             'nonce' => $nonce,
         ]);
     }
@@ -90,8 +90,30 @@ class CloudronOidcProvider
             name: (string) ($owner['name'] ?? $email),
             emailVerified: filter_var($owner['email_verified'] ?? $claims->email_verified ?? false, FILTER_VALIDATE_BOOLEAN),
             authTime: is_numeric($claims->auth_time ?? null) ? (int) $claims->auth_time : null,
+            groups: $this->groupsFromUserinfo($owner),
             amr: $this->authenticationMethods($claims->amr ?? null),
         );
+    }
+
+    /**
+     * Cloudron returns group names as a list on the userinfo `groups` claim.
+     * Missing, empty or non-list values yield an empty list (fail closed at reconcile).
+     *
+     * @param  array<string, mixed>  $owner
+     * @return list<string>
+     */
+    private function groupsFromUserinfo(array $owner): array
+    {
+        $groups = $owner['groups'] ?? null;
+
+        if (! is_array($groups)) {
+            return [];
+        }
+
+        return array_values(array_filter(
+            $groups,
+            fn ($group) => is_string($group) && $group !== '',
+        ));
     }
 
     /**
@@ -188,7 +210,9 @@ class CloudronOidcProvider
         return $this->provider = new GenericProvider([
             'clientId' => config('services.cloudron_oidc.client_id'),
             'clientSecret' => config('services.cloudron_oidc.client_secret'),
-            'redirectUri' => route('cloudron.callback'),
+            // Always build from APP_URL so an apex-host request cannot mint
+            // a callback that Cloudron has not registered (#840).
+            'redirectUri' => rtrim((string) config('app.url'), '/').'/auth/cloudron/callback',
             'urlAuthorize' => $discovery['authorization_endpoint'],
             'urlAccessToken' => $discovery['token_endpoint'],
             'urlResourceOwnerDetails' => $discovery['userinfo_endpoint'],

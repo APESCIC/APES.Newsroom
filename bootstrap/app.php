@@ -3,8 +3,10 @@
 use App\Http\Middleware\ApplySessionLifetime;
 use App\Http\Middleware\EnsureAccountNotLocked;
 use App\Http\Middleware\EnsureAuthEpoch;
+use App\Http\Middleware\EnsureCanonicalHost;
 use App\Http\Middleware\EnsureMagicLinksEnabled;
 use App\Http\Middleware\EnsureRole;
+use App\Http\Middleware\EnsureStaffDirectorySession;
 use App\Http\Middleware\EnsureTokenAbility;
 use App\Http\Middleware\EnsureTwoFactorEnrolled;
 use App\Http\Middleware\HandleInertiaRequests;
@@ -37,12 +39,17 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->authenticateSessions();
 
+        // Global so apex hosts are redirected even for unknown paths (OIDC
+        // callbacks and typo URLs still land on the canonical host).
+        $middleware->prepend(EnsureCanonicalHost::class);
+
         $middleware->web(prepend: [
             ApplySessionLifetime::class,
         ]);
 
         $middleware->web(append: [
             EnsureAuthEpoch::class,
+            EnsureStaffDirectorySession::class,
             EnsureAccountNotLocked::class,
             TrackUserSession::class,
             EnsureTwoFactorEnrolled::class,

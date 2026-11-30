@@ -151,7 +151,12 @@ final class DevLogin
             ],
         );
 
-        $user->forceFill(['role' => $role['role']])->save();
+        $user->forceFill([
+            'role' => $role['role'],
+            // Local QA has no OIDC groups check; stamp so the 24-hour
+            // staff session middleware does not immediately sign them out.
+            'directory_checked_at' => $role['role']->atLeast(Role::Staff) ? now() : null,
+        ])->save();
 
         return $user->fresh();
     }
