@@ -135,6 +135,7 @@ Release layout, backups and rollback: [docs/deployment.md](docs/deployment.md).
 - `scripts/preview.ps1` detects MySQL by any LocalPort listener with RemotePort 0 (Herd MySQL often binds `::3306` with an empty State, so `-State Listen` misses it).
 - Public SEO meta is server-rendered via Blade `$meta` / `PageMetaFactory` (`app/Services/Seo/`). `/sitemap.xml` is a sitemap index; child maps are `/sitemap-posts.xml`, `/sitemap-pages.xml`, `/sitemap-channels.xml`, `/sitemap-tags.xml`, `/sitemap-news.xml`. `/robots.txt` is dynamic (`RobotsController` + Admin SEO setting); do not restore a static `public/robots.txt` or nginx will shadow the route.
 - `DemoDataSeeder` must stay idempotent (`DemoDataSeederTest`): re-seed Faker per section (`reseed($lane)`), and keep mailing-contact emails as stable natural keys (`contactNN@example…`), never derived from Faker names.
+- Public contact is `/contact` with the MyAPES form embed; footer **Open a ticket** goes to `https://myaccount.myapes.me.uk/open-a-ticket`. `SecurityHeaders` allows that origin in `script-src`, `connect-src` and `frame-src`. The embed also needs Newsroom origins on MyAPES Account **Allowed websites**.
 
 ## Where to find things
 

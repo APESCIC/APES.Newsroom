@@ -24,7 +24,7 @@ class SecurityHeaders
         $response->headers->set('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), publickey-credentials-create=(self), publickey-credentials-get=(self)');
         $response->headers->set(
             'Content-Security-Policy',
-            "default-src 'self'; img-src 'self' data: blob: https:{$viteSources}; media-src 'self' https:; style-src 'self' 'unsafe-inline'{$viteSources}; script-src 'self' 'unsafe-inline'{$viteSources}; frame-src https://www.youtube.com https://player.vimeo.com https://www.instagram.com https://codepen.io https://platform.twitter.com; connect-src 'self'{$viteConnect}; font-src 'self' data:{$viteSources};"
+            "default-src 'self'; img-src 'self' data: blob: https:{$viteSources}; media-src 'self' https:; style-src 'self' 'unsafe-inline'{$viteSources}; script-src 'self' 'unsafe-inline' https://myaccount.myapes.me.uk{$viteSources}; frame-src https://www.youtube.com https://player.vimeo.com https://www.instagram.com https://codepen.io https://platform.twitter.com https://myaccount.myapes.me.uk; connect-src 'self' https://myaccount.myapes.me.uk{$viteConnect}; font-src 'self' data:{$viteSources};"
         );
 
         if ($this->servedOverHttps($request)) {

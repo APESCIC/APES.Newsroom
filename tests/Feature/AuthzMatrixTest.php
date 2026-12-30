@@ -382,8 +382,10 @@ class AuthzMatrixTest extends TestCase
         $csp = (string) $this->get('/')->headers->get('Content-Security-Policy');
 
         $this->assertStringContainsString("img-src 'self' data: blob: https:;", $csp);
-        $this->assertStringContainsString("script-src 'self' 'unsafe-inline';", $csp);
-        $this->assertStringContainsString("connect-src 'self';", $csp);
+        $this->assertStringContainsString("script-src 'self' 'unsafe-inline' https://myaccount.myapes.me.uk;", $csp);
+        $this->assertStringContainsString("connect-src 'self' https://myaccount.myapes.me.uk;", $csp);
+        $this->assertStringContainsString('https://myaccount.myapes.me.uk', $csp);
+        $this->assertStringContainsString('frame-src https://www.youtube.com https://player.vimeo.com https://www.instagram.com https://codepen.io https://platform.twitter.com https://myaccount.myapes.me.uk;', $csp);
         $this->assertStringNotContainsString('tiny.cloud', $csp);
         $this->assertStringNotContainsString('tinymce.com', $csp);
     }

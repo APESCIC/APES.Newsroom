@@ -262,7 +262,7 @@ class PasskeyCeremonyTest extends TestCase
 
         $this->assertStringContainsString('publickey-credentials-create=(self)', $response->headers->get('Permissions-Policy'));
         $this->assertStringContainsString('publickey-credentials-get=(self)', $response->headers->get('Permissions-Policy'));
-        $this->assertStringContainsString("connect-src 'self';", $response->headers->get('Content-Security-Policy'));
+        $this->assertStringContainsString("connect-src 'self' https://myaccount.myapes.me.uk;", $response->headers->get('Content-Security-Policy'));
     }
 
     private function authenticator(?string $credentialId = null): FakeAuthenticator

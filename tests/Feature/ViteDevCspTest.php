@@ -41,9 +41,10 @@ class ViteDevCspTest extends TestCase
 
         $csp = $this->csp();
 
-        $this->assertStringContainsString("script-src 'self' 'unsafe-inline' http://127.0.0.1:5181;", $csp);
+        $this->assertStringContainsString("script-src 'self' 'unsafe-inline' https://myaccount.myapes.me.uk http://127.0.0.1:5181;", $csp);
         $this->assertStringContainsString("style-src 'self' 'unsafe-inline' http://127.0.0.1:5181;", $csp);
-        $this->assertStringContainsString("connect-src 'self' http://127.0.0.1:5181 ws://127.0.0.1:5181;", $csp);
+        $this->assertStringContainsString("connect-src 'self' https://myaccount.myapes.me.uk http://127.0.0.1:5181 ws://127.0.0.1:5181;", $csp);
+        $this->assertStringContainsString('frame-src https://www.youtube.com https://player.vimeo.com https://www.instagram.com https://codepen.io https://platform.twitter.com https://myaccount.myapes.me.uk;', $csp);
     }
 
     public function test_other_environments_never_allow_the_vite_dev_server(): void
@@ -54,8 +55,8 @@ class ViteDevCspTest extends TestCase
             $csp = $this->csp();
 
             $this->assertStringNotContainsString('5181', $csp, $environment);
-            $this->assertStringContainsString("script-src 'self' 'unsafe-inline';", $csp);
-            $this->assertStringContainsString("connect-src 'self';", $csp);
+            $this->assertStringContainsString("script-src 'self' 'unsafe-inline' https://myaccount.myapes.me.uk;", $csp);
+            $this->assertStringContainsString("connect-src 'self' https://myaccount.myapes.me.uk;", $csp);
         }
     }
 }
