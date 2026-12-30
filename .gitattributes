@@ -1,5 +1,7 @@
 * text=auto eol=lf
 
+*.png binary
+
 *.blade.php diff=html
 *.css diff=css
 *.html diff=html

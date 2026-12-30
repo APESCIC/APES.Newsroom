@@ -1,0 +1,24 @@
+{
+  "version": "v1.44.0",
+  "summary": "Visitors contact APES through MyAPES Account, with a public contact page and the ticket form embed.",
+  "detailed_changes": [
+    "Footer Open a ticket now goes to https://myaccount.myapes.me.uk/open-a-ticket.",
+    "A Contact us footer link opens the new public /contact page.",
+    "The privacy notice contact section links to the same MyAPES ticket page.",
+    "/contact embeds the MyAPES ticket form and keeps a fallback link if the form cannot load.",
+    "The Content-Security-Policy allows the MyAPES form script, token request and iframe.",
+    "Composer packages are updated so the CI security audit can pass."
+  ],
+  "change_types": ["added", "changed", "security"],
+  "topic_tags": ["public-facing"],
+  "theme": "MyAPES contact form",
+  "affected_areas": [
+    "Website: APES Newsroom",
+    "Page or route: /contact",
+    "Footer and privacy contact links"
+  ],
+  "previous_version": "v1.34.0",
+  "released_at": "2026-12-30",
+  "pr": 879,
+  "slug": "release-v1-44-0"
+}

@@ -36,6 +36,7 @@ use App\Http\Controllers\ChangeLogHubController;
 use App\Http\Controllers\ChannelController;
 use App\Http\Controllers\ChannelRssController;
 use App\Http\Controllers\CommentController;
+use App\Http\Controllers\ContactController;
 use App\Http\Controllers\HealthController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\LegalController;
@@ -79,6 +80,7 @@ use App\Support\Integrations\IntegrationDefinitions;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', HomeController::class)->name('home');
+Route::get('/contact', ContactController::class)->name('contact');
 Route::get('/legal/privacy', [LegalController::class, 'privacy'])->name('legal.privacy');
 Route::get('/legal/cookies', [LegalController::class, 'cookies'])->name('legal.cookies');
 Route::get('/legal/rights', [LegalController::class, 'rights'])->name('legal.rights');
