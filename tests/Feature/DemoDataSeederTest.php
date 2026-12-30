@@ -63,10 +63,12 @@ class DemoDataSeederTest extends TestCase
 
         $this->seed(DemoDataSeeder::class);
         $first = $this->snapshot();
+        $firstMedia = $this->mediaRows();
 
         $this->seed(DemoDataSeeder::class);
+        $second = $this->snapshot();
 
-        $this->assertSame($first, $this->snapshot());
+        $this->assertSame($first, $second, $this->mediaDiffMessage($firstMedia, $this->mediaRows()));
         $this->assertSame(48, $first['posts']['count']);
         $this->assertSame(45, $first['users']['count']);
         $this->assertGreaterThan(12, Post::query()->where('channel', 'apes_cic')->where('status', 'published')->count());
@@ -142,5 +144,45 @@ class DemoDataSeederTest extends TestCase
 
             return [$table => ['count' => count($rows), 'hash' => hash('sha256', json_encode($rows))]];
         })->all();
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    private function mediaRows(): array
+    {
+        return DB::table('media_assets')->orderBy('id')->get()
+            ->map(fn ($row) => (array) $row)
+            ->all();
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $first
+     * @param  list<array<string, mixed>>  $second
+     */
+    private function mediaDiffMessage(array $first, array $second): string
+    {
+        $lines = [];
+
+        foreach ($first as $index => $row) {
+            $other = $second[$index] ?? [];
+            foreach ($row as $key => $value) {
+                if (($other[$key] ?? null) !== $value) {
+                    $lines[] = sprintf(
+                        'media_assets id %s %s: %s -> %s',
+                        (string) ($row['id'] ?? $index),
+                        $key,
+                        json_encode($value),
+                        json_encode($other[$key] ?? null),
+                    );
+                }
+            }
+        }
+
+        if (count($second) !== count($first)) {
+            $lines[] = 'media_assets count '.count($first).' -> '.count($second);
+        }
+
+        return $lines === [] ? 'Snapshot hashes differed.' : implode("\n", $lines);
     }
 }

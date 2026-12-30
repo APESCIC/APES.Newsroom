@@ -26,7 +26,8 @@ composer demo:reset   # wipe apes_newsroom_local, migrate, load it again
   Europe/London, prices are in pounds and the text is UK English.
 - **Repeatable.** Faker uses a fixed seed (`20261109`) and the clock is
   pinned to 2 November 2026 09:00 while seeding, so every run gives the same
-  records. Scheduled posts are set for 15 January 2027.
+  records. Placeholder images are committed fixtures, and media UUIDs come
+  from the file path. Scheduled posts are set for 15 January 2027.
 
 ## Test logins
 

@@ -174,6 +174,23 @@ class DemoDataSeeder extends Seeder
         $this->faker->seed(self::SEED + $lane);
     }
 
+    /**
+     * Path-derived UUID so a second seed cannot mint a new media identity.
+     */
+    private function demoMediaUuid(string $path): string
+    {
+        $hex = hash('sha256', 'demo-media:'.$path);
+
+        return sprintf(
+            '%s-%s-4%s-%s-%s',
+            substr($hex, 0, 8),
+            substr($hex, 8, 4),
+            substr($hex, 13, 3),
+            substr($hex, 16, 4),
+            substr($hex, 20, 12),
+        );
+    }
+
     private function seedReaders(): void
     {
         $this->reseed(10);
@@ -203,6 +220,7 @@ class DemoDataSeeder extends Seeder
         }
 
         PlaceholderImages::clear();
+        $this->media = [];
         $animals = DemoContent::animals();
 
         for ($i = 0; $i < 30; $i++) {
@@ -210,8 +228,12 @@ class DemoDataSeeder extends Seeder
             $label = $name.' the '.$species;
             $file = PlaceholderImages::make($i, $label);
 
-            $this->media[] = MediaAsset::query()->updateOrCreate(['path' => $file['path']], [
-                'uuid' => $this->faker->uuid(),
+            $asset = MediaAsset::query()->firstOrNew(['path' => $file['path']]);
+            if (! $asset->exists) {
+                $asset->uuid = $this->demoMediaUuid($file['path']);
+            }
+
+            $asset->fill([
                 'disk' => 'public',
                 'mime' => 'image/png',
                 'width' => PlaceholderImages::WIDTH,
@@ -224,7 +246,9 @@ class DemoDataSeeder extends Seeder
                 'source' => MediaAsset::SOURCE_UPLOAD,
                 'sha256' => $file['sha256'],
                 'uploaded_by' => $uploader->id,
-            ]);
+            ])->save();
+
+            $this->media[] = $asset;
         }
     }
 
