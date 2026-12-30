@@ -254,6 +254,26 @@ class PageMetaFactory
     /**
      * @return MetaArray
      */
+    public function forContact(): array
+    {
+        $url = url('/contact');
+
+        return $this->base(
+            title: $this->generator->title('Contact us'),
+            description: 'Contact APES Newsroom with the MyAPES ticket form, phone, email or post.',
+            url: $url,
+            image: $this->socialCards->defaultShareImage('Contact us'),
+            type: 'website',
+            jsonLd: $this->jsonLd->withBreadcrumbs(
+                [$this->jsonLd->organization(), $this->jsonLd->webSite()],
+                [['name' => 'Contact us', 'url' => $url]],
+            ),
+        );
+    }
+
+    /**
+     * @return MetaArray
+     */
     public function forChangeLogHub(): array
     {
         $url = url('/change-log-hub');
