@@ -7,3 +7,6 @@ export const ORG_LEGAL_NAME = 'Association of Protecting Exotic Species CIC';
 
 /** Companies House CIC number — verify against official record before changing. */
 export const ORG_CIC_NUMBER = '16253848';
+
+/** Public MyAPES Account ticket form. The contact centre is obsolete. */
+export const OPEN_A_TICKET_URL = 'https://myaccount.myapes.me.uk/open-a-ticket';

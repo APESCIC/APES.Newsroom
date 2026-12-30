@@ -1,4 +1,9 @@
-import { ORG_PHONE_DISPLAY, ORG_PHONE_TEL, ORG_POSTAL_ADDRESS } from './organisationContact';
+import {
+    OPEN_A_TICKET_URL,
+    ORG_PHONE_DISPLAY,
+    ORG_PHONE_TEL,
+    ORG_POSTAL_ADDRESS,
+} from './organisationContact';
 
 export const SITE_FOOTER_BRAND_BLURB =
     'News and updates from Association of Protecting Exotic Species CIC — covering APES, Shelter & Rescue, Pet Care Clinic, APES Times, MyAPES and Stream 4 APES.';
@@ -10,7 +15,8 @@ export type FooterNavItem = {
 };
 
 export const SITE_FOOTER_VISIT_HELP: FooterNavItem[] = [
-    { label: 'Open a ticket', href: 'https://contact.apes.org.uk/', external: true },
+    { label: 'Open a ticket', href: OPEN_A_TICKET_URL, external: true },
+    { label: 'Contact us', href: '/contact' },
     { label: 'APES CIC', href: 'https://www.apes.org.uk/', external: true },
     { label: 'Shelter & Rescue', href: 'https://www.apesshelter.org.uk/', external: true },
 ];

@@ -1,7 +1,12 @@
 import { Head, Link } from '@inertiajs/react';
 import ProtectedEmail from '../../Components/Layout/ProtectedEmail';
 import PublicLayout from '../../Components/Layout/PublicLayout';
-import { ORG_PHONE_DISPLAY, ORG_PHONE_TEL, ORG_POSTAL_ADDRESS } from '../../organisationContact';
+import {
+    OPEN_A_TICKET_URL,
+    ORG_PHONE_DISPLAY,
+    ORG_PHONE_TEL,
+    ORG_POSTAL_ADDRESS,
+} from '../../organisationContact';
 
 export default function Privacy() {
     return (
@@ -94,7 +99,13 @@ export default function Privacy() {
                     mailing-list-only contact unless you choose to remove them on the account page.
                 </p>
                 <h2>Contact</h2>
-                <p>Privacy questions: write to APES CIC at the address below, call, or email.</p>
+                <p>
+                    Privacy questions: <Link href="/contact">contact us</Link>,{' '}
+                    <a href={OPEN_A_TICKET_URL} target="_blank" rel="noopener noreferrer">
+                        open a ticket
+                    </a>
+                    , write to APES CIC at the address below, call, or email.
+                </p>
                 <address className="not-italic">
                     {ORG_POSTAL_ADDRESS}
                     <br />

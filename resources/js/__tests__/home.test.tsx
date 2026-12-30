@@ -261,8 +261,9 @@ describe('Direction C public homepage', () => {
 
         expect(within(visitNav).getByRole('link', { name: 'Open a ticket' })).toHaveAttribute(
             'href',
-            'https://contact.apes.org.uk/',
+            'https://myaccount.myapes.me.uk/open-a-ticket',
         );
+        expect(within(visitNav).getByRole('link', { name: 'Contact us' })).toHaveAttribute('href', '/contact');
         expect(within(informedNav).getByRole('link', { name: 'Mailing lists' })).toHaveAttribute(
             'href',
             '/mailing/signup',
